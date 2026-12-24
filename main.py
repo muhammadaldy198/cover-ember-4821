@@ -10,7 +10,8 @@ def solve_instance(universe, masks):
     branches on the rarest uncovered element, then prove optimality with an
     iterative-deepening depth-first search pruned by a packing lower bound
     (elements no two of which share a subset each need their own subset)
-    and a failed-state memo.
+    and a failed-state memo kept only near the root, where repeated states
+    actually recur; deeper memo lookups cost more than they save.
     """
     full = (1 << universe) - 1
     union = 0
@@ -103,30 +104,33 @@ def solve_instance(universe, masks):
 
     failed = {}
 
-    def search(uncovered, budget):
+    def search(uncovered, budget, depth=0):
         if not uncovered:
             return True
         if budget == 0:
             return False
-        if failed.get(uncovered, -1) >= budget:
+        memoize = depth < 3
+        if memoize and failed.get(uncovered, -1) >= budget:
             return False
         if uncovered.bit_count() > budget * max_size:
-            failed[uncovered] = budget
+            if memoize:
+                failed[uncovered] = budget
             return False
         rest = uncovered
         packing = 0
         while rest:
             packing += 1
             if packing > budget:
-                failed[uncovered] = budget
+                if memoize:
+                    failed[uncovered] = budget
                 return False
             element = (rest & -rest).bit_length() - 1
             rest &= ~conflict[element]
         element = (uncovered & -uncovered).bit_length() - 1
         for mask in element_sets[element]:
-            if search(uncovered & ~mask, budget - 1):
+            if search(uncovered & ~mask, budget - 1, depth + 1):
                 return True
-        if failed.get(uncovered, -1) < budget:
+        if memoize and failed.get(uncovered, -1) < budget:
             failed[uncovered] = budget
         return False
 
