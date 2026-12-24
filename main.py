@@ -141,6 +141,7 @@ def solve_batch(data):
     if not numbers:
         return b""
     answers = []
+    append = answers.append
     index = 1
     for _ in range(numbers[0]):
         universe = numbers[index]
@@ -155,7 +156,7 @@ def solve_batch(data):
                 mask |= 1 << element
             index += size
             masks.append(mask)
-        answers.append(str(solve_instance(universe, masks)))
+        append(str(solve_instance(universe, masks)))
     return ("\n".join(answers) + "\n").encode()
 
 
