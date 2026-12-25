@@ -5,7 +5,9 @@ import sys
 def solve_instance(universe, masks):
     """Exact minimum set cover size, or -1 when some element is uncovered.
 
-    Method: drop duplicate and dominated subsets, renumber elements so the
+    Method: drop duplicate and dominated subsets (a dominator must share
+    the subset's lowest element, so only kept subsets containing that
+    element are checked), renumber elements so the
     rarest element comes first, get an upper bound from a beam search that
     branches on the rarest uncovered element, then prove optimality with an
     iterative-deepening depth-first search pruned by a packing lower bound
@@ -23,12 +25,17 @@ def solve_instance(universe, masks):
     unique = [mask for mask in set(masks) if mask]
     unique.sort(key=int.bit_count, reverse=True)
     kept = []
+    containing = {}
     for mask in unique:
-        for bigger in kept:
-            if mask & ~bigger == 0:
-                break
-        else:
-            kept.append(mask)
+        lowest = (mask & -mask).bit_length() - 1
+        if any(mask & ~bigger == 0 for bigger in containing.get(lowest, ())):
+            continue
+        kept.append(mask)
+        rest = mask
+        while rest:
+            bit = rest & -rest
+            containing.setdefault(bit.bit_length() - 1, []).append(mask)
+            rest ^= bit
 
     degree = [0] * universe
     for mask in kept:
