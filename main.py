@@ -37,14 +37,10 @@ def solve_instance(universe, masks):
             containing.setdefault(bit.bit_length() - 1, []).append(mask)
             rest ^= bit
 
-    degree = [0] * universe
-    for mask in kept:
-        rest = mask
-        while rest:
-            bit = rest & -rest
-            degree[bit.bit_length() - 1] += 1
-            rest ^= bit
-    order = sorted(range(universe), key=lambda element: degree[element])
+    # The containing buckets already list, per element, every kept
+    # subset covering it, so their lengths are the element degrees.
+    degree = [len(containing.get(element, ())) for element in range(universe)]
+    order = sorted(range(universe), key=degree.__getitem__)
     new_position = [0] * universe
     for position, element in enumerate(order):
         new_position[element] = position
@@ -141,10 +137,16 @@ def solve_instance(universe, masks):
             failed[uncovered] = budget
         return False
 
-    for budget in range(lower, upper):
+    # Prove from the beam upper bound downwards: the first infeasible
+    # budget below a feasible one pins the optimum, and the shared
+    # failed-state memo carries over between budgets.
+    best = upper
+    for budget in range(upper - 1, lower - 1, -1):
         if search(full, budget):
-            return budget
-    return upper
+            best = budget
+        else:
+            break
+    return best
 
 
 def solve_batch(data):
